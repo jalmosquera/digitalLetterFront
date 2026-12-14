@@ -5,13 +5,12 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faStar, faFire } from '@fortawesome/free-solid-svg-icons';
 import { useLanguage } from '@shared/contexts/LanguageContext';
 import { useCart } from '@shared/contexts/CartContext';
-import useOrderingEnabled from '@shared/hooks/useOrderingEnabled';
 
-const ProductCard = ({ product }) => {
+const ProductCard = ({ product, isOrderingEnabled }) => {
   const navigate = useNavigate();
   const { getTranslation, t } = useLanguage();
   const { addToCart } = useCart();
-  const { isOrderingEnabled } = useOrderingEnabled();
+
   const {
     id,
     translations,
@@ -150,6 +149,7 @@ const ProductCard = ({ product }) => {
 };
 
 ProductCard.propTypes = {
+  isOrderingEnabled: PropTypes.bool.isRequired,
   product: PropTypes.shape({
     id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
     translations: PropTypes.shape({

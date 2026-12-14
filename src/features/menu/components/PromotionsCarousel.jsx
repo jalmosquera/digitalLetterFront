@@ -1,35 +1,105 @@
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
+import { useLanguage } from '@shared/contexts/LanguageContext';
+
+const motionQuery = '(prefers-reduced-motion: reduce)';
+const advance = (track, direction, behavior, cycle = false) => {
+  const end = track.scrollWidth - track.clientWidth;
+  if (end <= 0) return;
+
+  const start = track.firstElementChild.offsetLeft;
+  const stops = Array.from(track.children, (card) => Math.min(card.offsetLeft - start, end));
+  const offset = track.scrollLeft;
+  const left = direction > 0
+    ? stops.find((stop) => stop > offset + 1) ?? (cycle ? 0 : end)
+    : stops.findLast((stop) => stop < offset - 1) ?? 0;
+  track.scrollTo({ left, behavior });
+};
 
 const PromotionsCarousel = ({ cards }) => {
+  const { t } = useLanguage();
+  const trackId = useId();
+  const trackRef = useRef(null);
+  const mouseOver = useRef(false);
   const [isPaused, setIsPaused] = useState(false);
+  const [hasOverflow, setHasOverflow] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia(motionQuery).matches);
 
-  // Duplicate cards for infinite scroll effect
-  const duplicatedCards = [...cards, ...cards];
+  useEffect(() => {
+    const preference = window.matchMedia(motionQuery);
+    const onChange = (event) => setReducedMotion(event.matches);
+    preference.addEventListener('change', onChange);
+    return () => preference.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    const resize = new ResizeObserver(() => setHasOverflow(track.scrollWidth > track.clientWidth));
+    resize.observe(track);
+    for (const card of track.children) resize.observe(card);
+    return () => resize.disconnect();
+  }, [cards]);
+
+  useEffect(() => {
+    if (!hasOverflow || isPaused || reducedMotion) return;
+    const timer = setInterval(() => {
+      const track = trackRef.current;
+      if (track && !mouseOver.current && !track.matches(':focus')) {
+        advance(track, 1, 'smooth', true);
+      }
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [hasOverflow, isPaused, reducedMotion]);
+
+  const handleKeyDown = (event) => {
+    if (!hasOverflow || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const track = event.currentTarget;
+    const behavior = reducedMotion ? 'instant' : 'smooth';
+    if (event.key === 'Home' || event.key === 'End') {
+      track.scrollTo({ left: event.key === 'Home' ? 0 : track.scrollWidth - track.clientWidth, behavior });
+    } else {
+      advance(track, event.key === 'ArrowRight' ? 1 : -1, behavior);
+    }
+  };
 
   if (!cards || cards.length === 0) {
     return null;
   }
 
   return (
-    <div className="relative w-full py-16 overflow-hidden md:py-20 lg:py-24 bg-gradient-to-r from-gray-50 via-white to-gray-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
-      {/* Gradient overlays for smooth fade effect */}
-      <div className="absolute top-0 bottom-0 left-0 z-10 w-8 pointer-events-none bg-gradient-to-r from-gray-50 dark:from-gray-900 to-transparent" />
-      <div className="absolute top-0 bottom-0 right-0 z-10 w-8 pointer-events-none bg-gradient-to-l from-gray-50 dark:from-gray-900 to-transparent" />
-
-      {/* Carousel container */}
-      <div
-        className="flex gap-6"
-        style={{
-          animation: isPaused ? 'none' : 'scroll 5s linear infinite',
-        }}
-        onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => setIsPaused(false)}
+    <section
+      aria-label={t('home.carouselLabel')}
+      className="relative w-full py-16 md:py-20 lg:py-24 bg-gradient-to-r from-gray-50 via-white to-gray-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900"
+    >
+      {hasOverflow && !reducedMotion && (
+        <div className="max-w-7xl mx-auto mb-2 px-4 text-right">
+          <button
+            type="button"
+            aria-controls={trackId}
+            className="px-3 py-2 text-sm font-semibold underline rounded text-pepper-charcoal dark:text-white"
+            onClick={() => setIsPaused((paused) => !paused)}
+          >
+            {t(isPaused ? 'home.carouselResume' : 'home.carouselPause')}
+          </button>
+        </div>
+      )}
+      <ul
+        id={trackId}
+        ref={trackRef}
+        aria-label={t('home.carouselLabel')}
+        tabIndex={hasOverflow ? 0 : undefined}
+        className="relative flex gap-6 px-4 py-2 mx-auto max-w-7xl overflow-x-auto snap-x snap-mandatory scroll-px-4 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pepper-orange"
+        onKeyDown={handleKeyDown}
+        onPointerEnter={(event) => { mouseOver.current = event.pointerType === 'mouse'; }}
+        onPointerLeave={() => { mouseOver.current = false; }}
+        onPointerDown={(event) => { if (event.pointerType === 'touch') setIsPaused(true); }}
       >
-        {duplicatedCards.map((card, index) => (
-          <div
-            key={`${card.id}-${index}`}
-            className="flex-shrink-0 w-72 transition-transform rounded-3xl md:w-80 lg:w-96 hover:scale-105 overflow-hidden"
+        {cards.map((card) => (
+          <li
+            key={card.id}
+            className="flex-shrink-0 w-72 max-w-full snap-start rounded-3xl md:w-80 lg:w-96 overflow-hidden first:ml-auto last:mr-auto"
             style={{
               backgroundColor: card.background_color || '#FF6B35',
             }}
@@ -43,22 +113,10 @@ const PromotionsCarousel = ({ cards }) => {
                 {card.text}
               </p>
             </div>
-          </div>
+          </li>
         ))}
-      </div>
-
-      {/* CSS Animation */}
-      <style jsx>{`
-        @keyframes scroll {
-          0% {
-            transform: translateX(0);
-          }
-          100% {
-            transform: translateX(-50%);
-          }
-        }
-      `}</style>
-    </div>
+      </ul>
+    </section>
   );
 };
 

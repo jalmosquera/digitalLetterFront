@@ -64,6 +64,9 @@ export const translations = {
       mobileHeroTitle: 'Equus Pub en Ardales',
       mobileHeroSubtitle: 'Consulta nuestra carta de comida y bebidas',
       mobileHeroCta: 'Ver carta',
+      carouselLabel: 'Tarjetas destacadas',
+      carouselPause: 'Pausar carrusel',
+      carouselResume: 'Reanudar carrusel',
     },
     // ProductCard
     product: {
@@ -115,6 +118,7 @@ export const translations = {
       title: 'Ponte en Contacto',
       description: 'Consulta nuestra ubicación, horario y datos de contacto.',
       contactInfo: 'Información de Contacto',
+      companyUnavailable: 'No se pudieron actualizar los datos del establecimiento.',
       address: 'Dirección',
       phone: 'Teléfono',
       email: 'Correo',
@@ -310,6 +314,9 @@ export const translations = {
       mobileHeroTitle: 'Equus Pub in Ardales',
       mobileHeroSubtitle: 'Browse our food and drinks menu',
       mobileHeroCta: 'View menu',
+      carouselLabel: 'Featured cards',
+      carouselPause: 'Pause carousel',
+      carouselResume: 'Resume carousel',
     },
     // ProductCard
     product: {
@@ -361,6 +368,7 @@ export const translations = {
       title: 'Get in Touch',
       description: 'Find our location, opening hours and contact details.',
       contactInfo: 'Contact Information',
+      companyUnavailable: 'Could not refresh the venue details.',
       address: 'Address',
       phone: 'Phone',
       email: 'Email',

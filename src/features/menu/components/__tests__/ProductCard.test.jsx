@@ -38,14 +38,19 @@ const renderWithProviders = (component) => {
 
 describe('ProductCard', () => {
   it('should render product name', () => {
-    renderWithProviders(<ProductCard product={mockProduct} />);
+    renderWithProviders(<ProductCard product={mockProduct} isOrderingEnabled />);
 
     expect(screen.getByText('Margherita Pizza')).toBeInTheDocument();
   });
 
   it('should render product price', () => {
-    renderWithProviders(<ProductCard product={mockProduct} />);
+    renderWithProviders(<ProductCard product={mockProduct} isOrderingEnabled />);
 
     expect(screen.getByText(/12.99/)).toBeInTheDocument();
+  });
+
+  it('should hide the add button when ordering is disabled', () => {
+    renderWithProviders(<ProductCard product={mockProduct} isOrderingEnabled={false} />);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });

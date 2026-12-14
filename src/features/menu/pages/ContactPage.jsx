@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faEnvelope,
@@ -7,15 +8,13 @@ import {
   faClock,
 } from '@fortawesome/free-solid-svg-icons';
 import toast from 'react-hot-toast';
-import useFetch from '@/shared/hooks/useFetch';
+
 import { useLanguage } from '@shared/contexts/LanguageContext';
 
 const ContactPage = () => {
   const { getTranslation, t } = useLanguage();
 
-  // Fetch company data
-  const { data: companyData } = useFetch('/company/');
-  const company = companyData?.results?.[0];
+  const { company } = useOutletContext();
 
   // Contact details are managed from the company settings.
   const companyAddress = getTranslation(company?.translations, 'address');

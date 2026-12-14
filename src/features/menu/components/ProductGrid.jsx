@@ -1,7 +1,7 @@
 import PropTypes from 'prop-types';
 import ProductCard from './ProductCard';
 
-const ProductGrid = ({ products, loading, error }) => {
+const ProductGrid = ({ products, loading, error, isOrderingEnabled }) => {
   // Estado de carga
   if (loading) {
     return (
@@ -80,7 +80,7 @@ const ProductGrid = ({ products, loading, error }) => {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 md:gap-8">
       {products.map((product) => (
-        <ProductCard key={product.id} product={product} />
+        <ProductCard key={product.id} product={product} isOrderingEnabled={isOrderingEnabled} />
       ))}
     </div>
   );
@@ -101,6 +101,7 @@ ProductGrid.propTypes = {
   ),
   loading: PropTypes.bool,
   error: PropTypes.string,
+  isOrderingEnabled: PropTypes.bool.isRequired,
 };
 
 ProductGrid.defaultProps = {
