@@ -8,7 +8,8 @@ import api from '@shared/services/api';
  * @param {object} filters - Objeto con filtros adicionales (ej: { search: 'texto' })
  * @returns {object} - { data, loading, error, currentPage, pageSize, totalCount, setPage, setPageSize, refetch }
  */
-const usePaginatedFetch = (baseUrl, initialPageSize = 10, externalFilters = {}) => {
+const usePaginatedFetch = (baseUrl, initialPageSize = 10, externalFilters = {}, getPage = api.get) => {
+  const pending = useRef(null);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -29,11 +30,15 @@ const usePaginatedFetch = (baseUrl, initialPageSize = 10, externalFilters = {}) 
   }, [filtersString]);
 
   const fetchData = useCallback(async () => {
+    pending.current?.abort();
     if (!baseUrl) {
       setLoading(false);
       return;
     }
 
+    const controller = new AbortController();
+    pending.current = controller;
+    const { signal } = controller;
     try {
       setLoading(true);
       setError(null);
@@ -52,12 +57,14 @@ const usePaginatedFetch = (baseUrl, initialPageSize = 10, externalFilters = {}) 
         }
       });
 
-      const response = await api.get(url);
+      const response = await getPage(url, { signal });
+      if (signal.aborted) return;
 
       setData(response.data);
       setTotalCount(response.data.count || 0);
       setError(null);
     } catch (err) {
+      if (signal.aborted) return;
       const errorMessage =
         err.response?.data?.message ||
         err.response?.data?.detail ||
@@ -67,12 +74,13 @@ const usePaginatedFetch = (baseUrl, initialPageSize = 10, externalFilters = {}) 
       setData(null);
       console.error('Error en usePaginatedFetch:', err);
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
-  }, [baseUrl, currentPage, pageSize, filtersString]);
+  }, [baseUrl, currentPage, pageSize, filtersString, getPage]);
 
   useEffect(() => {
     fetchData();
+    return () => pending.current?.abort();
   }, [fetchData]);
 
   const setPage = useCallback((page) => {

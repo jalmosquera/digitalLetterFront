@@ -1,4 +1,4 @@
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowLeft,
@@ -13,7 +13,7 @@ import toast from 'react-hot-toast';
 import useFetch from '@/shared/hooks/useFetch';
 import { useLanguage } from '@shared/contexts/LanguageContext';
 import { useCart } from '@shared/contexts/CartContext';
-import useOrderingEnabled from '@shared/hooks/useOrderingEnabled';
+
 
 const ProductDetailPage = () => {
   const { id } = useParams();
@@ -32,7 +32,7 @@ const ProductDetailPage = () => {
   const [showExtras, setShowExtras] = useState(false);
   const { getTranslation, t } = useLanguage();
   const { addToCart } = useCart();
-  const { isOrderingEnabled } = useOrderingEnabled();
+  const { isOrderingEnabled } = useOutletContext();
 
   // Fetch del producto
   const {

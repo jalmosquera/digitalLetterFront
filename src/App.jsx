@@ -9,7 +9,7 @@ import { LanguageProvider } from '@shared/contexts/LanguageContext';
 import { CartProvider } from '@shared/contexts/CartContext';
 
 // Layouts y páginas
-import MenuLayout from '@shared/components/layout/MenuLayout';
+import { MenuLayout } from '@features/menu';
 import AdminLayout from '@shared/components/layout/AdminLayout';
 import HomePage from '@features/menu/pages/HomePage';
 import ProductDetailPage from '@features/menu/pages/ProductDetailPage';

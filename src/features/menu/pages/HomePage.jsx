@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import usePaginatedFetch from '@/shared/hooks/usePaginatedFetch';
 import { ProductGrid, CategoryFilter } from '../components';
 import PromotionsModal from '../components/PromotionsModal';
@@ -7,71 +8,47 @@ import { useLanguage } from '@shared/contexts/LanguageContext';
 import Pagination from '@shared/components/Pagination';
 import { trackVisit } from '@shared/services/visitTracker';
 
+import { catalogGet } from '../catalogGet';
+
 const HomePage = () => {
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [showPromotionsModal, setShowPromotionsModal] = useState(false);
   const [activePromotions, setActivePromotions] = useState([]);
   const [carouselCards, setCarouselCards] = useState([]);
   const { t } = useLanguage();
+  const { isOrderingEnabled } = useOutletContext();
 
   // Track page visit
   useEffect(() => {
     trackVisit();
   }, []);
 
-  // Fetch active promotions on mount
   useEffect(() => {
-    const fetchPromotions = async () => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    async function loadOptional(path, display) {
       try {
-        // Check if modal was already shown this session
-        const promotionsShown = sessionStorage.getItem('promotionsModalShown');
-
-        if (promotionsShown === 'true') {
-          return; // Don't show modal again this session
-        }
-
-        const response = await fetch(
-          `${import.meta.env.VITE_API_URL}/api/promotions/active/`
-        );
-
-        if (response.ok) {
-          const data = await response.json();
-
-          if (data && data.length > 0) {
-            setActivePromotions(data);
-            setShowPromotionsModal(true);
-            // Mark as shown for this session
-            sessionStorage.setItem('promotionsModalShown', 'true');
-          }
-        }
-      } catch (error) {
-        console.error('Error fetching promotions:', error);
-        // Fail silently - promotions are not critical
+        const { data } = await catalogGet(path, { signal });
+        if (!signal.aborted && Array.isArray(data) && data.length) display(data);
+      } catch {
+        // Missing promotional content must not hide the menu.
       }
-    };
-
-    fetchPromotions();
-  }, []);
-
-  // Fetch carousel cards on mount
-  useEffect(() => {
-    const fetchCarouselCards = async () => {
-      try {
-        const response = await fetch(
-          `${import.meta.env.VITE_API_URL}/api/carousel-cards/active/`
-        );
-
-        if (response.ok) {
-          const data = await response.json();
-          setCarouselCards(data || []);
-        }
-      } catch (error) {
-        console.error('Error fetching carousel cards:', error);
-        // Fail silently - carousel cards are not critical
-      }
-    };
-
-    fetchCarouselCards();
+    }
+    let shown = false;
+    try {
+      shown = sessionStorage.getItem('promotionsModalShown') === 'true';
+    } catch {
+      // Storage is optional in private browsing.
+    }
+    if (!shown) {
+      loadOptional('/promotions/active/', data => {
+        setActivePromotions(data);
+        setShowPromotionsModal(true);
+        sessionStorage.setItem('promotionsModalShown', 'true');
+      });
+    }
+    loadOptional('/carousel-cards/active/', setCarouselCards);
+    return () => controller.abort();
   }, []);
 
   // Preload hero images for better performance
@@ -102,12 +79,12 @@ const HomePage = () => {
     pageSize,
     totalCount,
     setPage,
-  } = usePaginatedFetch('/products/', 12, apiFilters);
+  } = usePaginatedFetch('/products/', 12, apiFilters, catalogGet);
 
   const {
     data: categoriesData,
     loading: categoriesLoading,
-  } = usePaginatedFetch('/categories/', 100); // Muchas categorías para mostrar todas
+  } = usePaginatedFetch('/categories/', 100, {}, catalogGet); // Muchas categorías para mostrar todas
 
   // Extraer los arrays de results de la respuesta paginada
   const categories = categoriesData?.results || [];
@@ -277,6 +254,7 @@ const HomePage = () => {
             products={filteredProducts}
             loading={productsLoading}
             error={productsError}
+            isOrderingEnabled={isOrderingEnabled}
           />
 
           {/* Pagination */}

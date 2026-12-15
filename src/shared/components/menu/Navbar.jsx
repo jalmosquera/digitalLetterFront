@@ -7,15 +7,14 @@ import { useTheme } from '@shared/contexts/ThemeContext';
 import { useLanguage } from '@shared/contexts/LanguageContext';
 import { useAuth } from '@shared/contexts/AuthContext';
 import { useCart } from '@shared/contexts/CartContext';
-import useOrderingEnabled from '@shared/hooks/useOrderingEnabled';
 
-const Navbar = ({ companyName = 'Equus Pub' }) => {
+const Navbar = ({ companyName = 'Equus Pub', isOrderingEnabled }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { theme, toggleTheme } = useTheme();
   const { language, changeLanguage, t } = useLanguage();
   const { user, logout, isAuthenticated } = useAuth();
   const { itemCount } = useCart();
-  const { isOrderingEnabled } = useOrderingEnabled();
+
 
   const toggleLanguage = () => {
     changeLanguage(language === 'es' ? 'en' : 'es');
@@ -260,6 +259,7 @@ const Navbar = ({ companyName = 'Equus Pub' }) => {
 
 Navbar.propTypes = {
   companyName: PropTypes.string,
+  isOrderingEnabled: PropTypes.bool.isRequired,
 };
 
 export default Navbar;
